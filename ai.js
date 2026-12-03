@@ -28,8 +28,14 @@ const SCHEMA = {
   additionalProperties: false,
   required: ['title','cuisine','appliances','minutes','activeMinutes','difficulty',
              'baseServings','capacityQt','spiceLevel','ingredients','misePlace',
-             'steps','beginnerTip','makeItBetter'],
+             'steps','beginnerTip','makeItBetter','perServing'],
   properties: {
+    perServing: {
+      type: 'object', additionalProperties: false,
+      required: ['kcal','protein','carbs','fat'],
+      properties: { kcal: { type: 'integer' }, protein: { type: 'integer' },
+                    carbs: { type: 'integer' }, fat: { type: 'integer' } }
+    },
     title:         { type: 'string' },
     subtitle:      { type: 'string' },
     cuisine:       { type: 'string', enum: ['french','american','middle-eastern','turkish','asian','other'] },
@@ -98,6 +104,15 @@ MY GEAR: ${gear}
 ${want.join('\n')}
 Serves ${o.servings}. My spice tolerance is ${o.spice} out of 5 — write it at that level.
 
+MY FOOD RULES (never break these):
+- Eggs only fully cooked, yolks set. No runny or soft eggs, no raw-egg sauces.
+- No fish or seafood at all. The one exception is canned tuna served cold.
+- No peanut butter, no honey, no coffee, no bananas.
+
+I lift weights and aim for about ${o.proteinGoal || 150} g of protein a day, so make it
+high in protein: at least 35 g a serving. Put honest per-serving numbers in perServing
+(calories, protein, carbs, fat), worked out from the ingredient amounts.
+
 RULES:
 - Use only what I have, plus at most TWO things I would have to buy. Flag those
   clearly in the ingredient list with a note saying I need to buy them.
@@ -130,6 +145,16 @@ RULES:
 /* One scanned number in, a product name out, or null when the database has
    never heard of it. Deliberately quiet about failure: a miss is the normal
    case, not an error worth a dialog. */
+/* Open Food Facts gives nutrition per 100 g. Only the barcode number goes out,
+   never anything about him. */
+function nutrition100(n) {
+  if (!n) return null;
+  const kcal = Number(n['energy-kcal_100g']) || (Number(n.energy_100g) / 4.184) || 0;
+  const out = { kcal, p: Number(n.proteins_100g) || 0, c: Number(n.carbohydrates_100g) || 0,
+                f: Number(n.fat_100g) || 0 };
+  return (out.kcal || out.p || out.c || out.f) ? out : null;
+}
+
 async function lookupBarcode(code) {
   const clean = String(code).replace(/[^0-9]/g, '');
   if (clean.length < 6) return null;
@@ -137,7 +162,7 @@ async function lookupBarcode(code) {
   let res;
   try {
     res = await fetch(BARCODE_API + encodeURIComponent(clean)
-                      + '.json?fields=product_name,brands,quantity');
+                      + '.json?fields=product_name,brands,quantity,nutriments,serving_size,serving_quantity');
   } catch (e) {
     throw new Error('No connection — a barcode needs the internet. Say it out loud instead.');
   }
@@ -154,7 +179,10 @@ async function lookupBarcode(code) {
     code:  clean,
     name:  name,
     brand: String(p.brands || '').split(',')[0].trim(),
-    size:  String(p.quantity || '').trim()
+    size:  String(p.quantity || '').trim(),
+    per100: nutrition100(p.nutriments),
+    servingG: Number(p.serving_quantity) || 0,
+    servingTxt: String(p.serving_size || '').trim()
   };
 }
 

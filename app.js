@@ -83,6 +83,7 @@ const STYLES = [
 const QUICK = [
   ['all',       'Everything'],
   ['ready',     'Ready now'],
+  ['protein',   'High protein'],
   ['fast',      'In a hurry'],
   ['breakfast', 'Breakfast'],
   ['lunch',     'Lunch'],
@@ -121,10 +122,10 @@ const FRESH = () => ({
     { id:'airfryer',   name:'Air Fryer',    qt:2 },
     { id:'ricecooker', name:'Rice Cooker',  qt:1.5 }
   ],
-  ratings:{}, cooked:{}, favorites:[], notes:{},
+  ratings:{}, cooked:{}, favorites:[], notes:{}, foodLog:{},
   shopping:[], planned:[], aiRecipes:[], myRecipes:[],
   prefs:{ servings:2, spice:3, theme:'auto', apiKey:'', staplesOn:true,
-          syncUrl:'', syncedAt:0 }
+          syncUrl:'', syncedAt:0, proteinGoal:150, showRuleBreakers:false }
 });
 
 let state = FRESH();
@@ -1277,6 +1278,9 @@ function applyQuick(list){
   const tagged = (m, names) => (m.r.tags || []).some(t => names.includes(t));
   switch (view.quick){
     case 'ready':  return list.filter(m => !m.missing.length);
+    /* 35 g a serving is a real meal toward 150 g a day. Most protein first. */
+    case 'protein':return list.filter(m => recipeMacros(m.r).p >= 35)
+                              .sort((a, b) => recipeMacros(b.r).p - recipeMacros(a.r).p);
     case 'quick':  return list.filter(m => (m.r.minutes || 0) <= 30);
     case 'fast':   return list.filter(m => (m.r.minutes || 0) <= HURRY_TOTAL
                                         && (m.r.activeMinutes || m.r.minutes || 0) <= HURRY_ACTIVE);
@@ -1344,6 +1348,7 @@ function matchRecipes(){
     /* Cheap text filter first — no point analysing a recipe the search has
        already ruled out. */
     if (q && !searchHay(r).includes(q)) return;
+    if (!state.prefs.showRuleBreakers && breaksRules(r)) return;
     let a = matchCache.rows.get(r.id);
     if (!a){ a = analyse(r, servings); matchCache.rows.set(r.id, a); }
     if (view.onlyReady && a.missing.length) return;
@@ -1561,7 +1566,7 @@ function screenCook(){
       `<button class="qchip" data-act="quick" data-v="${v}"
                aria-pressed="${view.quick === v}">${esc(l)}</button>`).join('')}</div>`;
 
-  const bar = score + chips + `<div class="filterbar">
+  const bar = todayCard() + score + chips + `<div class="filterbar">
       <div class="searchbox">${svg('i-search')}
         <input type="text" placeholder="Search recipes" value="${esc(view.recipeSearch)}"
                data-role="rsearch" enterkeyhint="search" autocomplete="off">
@@ -1703,6 +1708,7 @@ function recipeCard(m){
       <span class="eyebrow">${esc(cuisineLabel(r.cuisine))} &middot; ${esc(applianceLabel(r))} &middot; ${r.activeMinutes||r.minutes} min</span>
       <h3>${esc(r.title)}</h3>
       ${r.subtitle ? `<span class="gloss">${esc(r.subtitle)}</span>` : ''}
+      ${macroLine(r)}
       <span class="match">${matchLine}</span>
       ${m.capacityWarning ? `<span class="warnline">${svg('i-timer','icon-sm')}${esc(m.capacityWarning)}</span>` : ''}
       <span class="see">See the recipe ${svg('i-chev','icon-sm')}</span>
@@ -1865,7 +1871,16 @@ function screenFridge(){
   const count = Object.values(inv).filter(v => v && v.have).length;
   const always = Object.values(inv).filter(v => v && v.always).length;
 
-  return tabs + sectionRow + search + addBlock + sayAll
+  /* What is actually in there, at a glance, before forty rows of what might be.
+     Tapping a chip takes it off, the same as unticking its row further down. */
+  const haveNow = itemsFor(tab).filter(i => (inv[i.name] || {}).have);
+  const haveStrip = typed ? '' : `<div class="havestrip">
+      <p class="eyebrow">${haveNow.length ? `In your ${TAB_LABEL[tab].toLowerCase()} now &middot; tap to take off` : `Nothing ticked in your ${TAB_LABEL[tab].toLowerCase()} yet`}</p>
+      ${haveNow.length ? `<div class="again">${haveNow.map(i =>
+        `<button class="qchip on" data-item="${esc(i.name)}">${esc(i.name)} ${svg('i-x','icon-sm')}</button>`).join('')}</div>` : ''}
+    </div>`;
+
+  return tabs + haveStrip + sectionRow + search + addBlock + sayAll
     + (items.length
         ? `<div class="group">${rows}</div>`
         : typed
@@ -1878,9 +1893,23 @@ function screenFridge(){
 }
 
 /* ------------------------------------------------------------- LIST */
+/* The protein he leans on, one tap each. These run out every week. */
+const PROTEIN_STAPLES = [['eggs','dairy'],['chicken thighs','meat'],['chicken breast','meat'],
+  ['ground beef','meat'],['Fairlife 2% milk','dairy'],['Greek yogurt','dairy'],['canned tuna','canned'],
+  ['cottage cheese','dairy'],['protein powder','other']];
+function listAdder(){
+  const onList = n => state.shopping.some(x => norm(x.item) === norm(n) && !x.done);
+  return `<div class="filterbar"><div class="searchbox">${svg('i-plus')}
+      <input type="text" placeholder="Add something to buy" data-role="shopadd" enterkeyhint="done" autocomplete="off">
+    </div><button class="btn sm" data-act="shop-add">Add</button></div>
+    <p class="eyebrow">Protein you run out of</p>
+    <div class="again">${PROTEIN_STAPLES.map(([n, a]) =>
+      `<button class="qchip ${onList(n) ? 'on' : ''}" data-act="shop-staple" data-name="${esc(n)}" data-aisle="${a}"
+        aria-pressed="${onList(n)}">${esc(n)}</button>`).join('')}</div>`;
+}
 function screenList(){
   if (!state.shopping.length){
-    return `<div class="empty">${svg('i-cart')}<strong>Your list is empty</strong>
+    return listAdder() + `<div class="empty">${svg('i-cart')}<strong>Your list is empty</strong>
       <p>Open a recipe and tap the missing ingredients, or plan a meal for later —
          everything you need collects here, sorted by aisle.</p></div>`;
   }
@@ -1904,7 +1933,7 @@ function screenList(){
   const clear = done
     ? `<button class="btn ghost" data-act="clear-done">Clear ${done} ticked item${done===1?'':'s'} &amp; stock my kitchen</button>`
     : '';
-  return sections + clear;
+  return listAdder() + sections + clear;
 }
 
 /* ------------------------------------------------------------- PLAN */
@@ -1946,6 +1975,210 @@ function whenLabel(iso){
 }
 
 /* ------------------------------------------------------------- RECIPE */
+/* ------------------------------------------------------------ nutrition */
+/* Macros are counted from the ingredient list, not typed in by hand, so a new
+   recipe — his own or Claude's — gets numbers the moment its ingredients line
+   up with nutrition.js. Anything the table doesn't know is left out and the
+   number is marked "about", rather than guessed. Jerome's food-rule swaps
+   (brown sugar for honey and so on) are what get counted. */
+const NUTR = window.FRIGO_NUTRITION || {};
+const RULES = window.FRIGO_RULES || [];
+const SOFT_EGGS = new Set(window.FRIGO_SOFT_EGGS || []);
+const MACRO_CACHE = new Map();
+function nutrRow(item, unit){
+  const i = norm(item), u = String(unit || '').toLowerCase();
+  return NUTR[i + '|' + u] || NUTR[singular(i) + '|' + u] || NUTR[i + 's|' + u] || null;
+}
+function recipeMacros(r){
+  if (MACRO_CACHE.has(r.id) && !isMyRecipe(r.id)) return MACRO_CACHE.get(r.id);
+  /* Claude's own recipes arrive with their numbers already worked out. */
+  if (r.perServing && r.perServing.protein != null){
+    const ps = r.perServing, out = { kcal: ps.kcal, p: ps.protein, c: ps.carbs, f: ps.fat, unknown: 0, ok: true };
+    MACRO_CACHE.set(r.id, out); return out;
+  }
+  const t = [0, 0, 0, 0]; let unknown = 0;
+  (r.ingredients || []).forEach(ing => {
+    let item = ing.item;
+    const rule = RULES.find(x => x.swap && x.match.test(norm(item)));
+    if (rule) item = rule.swap;
+    const row = nutrRow(item, ing.unit);
+    if (!row){ unknown++; return; }
+    const q = ing.qty == null ? 1 : Number(ing.qty) || 0;
+    for (let k = 0; k < 4; k++) t[k] += row[k] * q;
+  });
+  const n = r.baseServings || 2;
+  const out = { kcal: Math.round(t[0] / n), p: Math.round(t[1] / n), c: Math.round(t[2] / n),
+                f: Math.round(t[3] / n), unknown, ok: unknown < (r.ingredients || []).length };
+  MACRO_CACHE.set(r.id, out);
+  return out;
+}
+function macroLine(r){
+  const m = recipeMacros(r);
+  if (!m.ok) return '';
+  return `<span class="macros"><b>${m.p} g protein</b> &middot; ${m.c} g carbs &middot; ${m.kcal} cal</span>`;
+}
+/* Fish he doesn't eat and eggs that can't be cooked through (carbonara's sauce
+   IS the raw egg) have no swap, so those recipes stay out of the way unless he
+   asks for them. Honey and peanut butter swap cleanly, so those stay in. */
+function breaksRules(r){
+  if (r.id === 'carbonara') return true;
+  return RULES.some(rule => !rule.swap && (r.ingredients || []).some(i => rule.match.test(norm(i.item))));
+}
+function ruleNotes(r){
+  const out = [];
+  RULES.forEach(rule => {
+    if ((r.ingredients || []).some(i => rule.match.test(norm(i.item)))) out.push(rule.say);
+  });
+  if (SOFT_EGGS.has(r.id)) out.push('Cook every egg until the yolk is fully set, not runny.');
+  return [...new Set(out)];
+}
+function macroBlock(r){
+  const m = recipeMacros(r);
+  if (!m.ok) return '';
+  const notes = ruleNotes(r);
+  return `<div class="section">
+    <h2>Per serving${m.unknown ? ' <small class="muted">(about)</small>' : ''}</h2>
+    <div class="mtiles">
+      <div class="mt p"><b class="num">${m.p}</b><small>g protein</small></div>
+      <div class="mt c"><b class="num">${m.c}</b><small>g carbs</small></div>
+      <div class="mt f"><b class="num">${m.f}</b><small>g fat</small></div>
+      <div class="mt k"><b class="num">${m.kcal}</b><small>calories</small></div>
+    </div>
+    <button class="btn ghost" data-act="log-recipe">${svg('i-plus')} I ate a serving &mdash; log it</button>
+    ${notes.length ? `<div class="note soon"><span class="label">Your food rules</span>${notes.map(esc).join('<br>')}</div>` : ''}
+  </div>`;
+}
+
+/* The food log: what he actually ate today, from a recipe, a barcode or typed
+   in. Kept by date so yesterday stays put. */
+function dayLog(d){ state.foodLog = state.foodLog || {}; return (state.foodLog[d || today()] ||= []); }
+function dayTotals(d){
+  return dayLog(d).reduce((a, e) => ({ kcal: a.kcal + (e.kcal || 0), p: a.p + (e.p || 0),
+    c: a.c + (e.c || 0), f: a.f + (e.f || 0) }), { kcal: 0, p: 0, c: 0, f: 0 });
+}
+function logFood(e){
+  ['kcal','p','c','f'].forEach(k => e[k] = Math.round((Number(e[k]) || 0) * 10) / 10);
+  e.t = Date.now();
+  dayLog().push(e); save();
+}
+function todayCard(){
+  const t = dayTotals(), goal = state.prefs.proteinGoal || 150;
+  const pct = Math.min(100, Math.round(t.p / goal * 100));
+  return `<button class="todaycard" data-act="food-log">
+    <div class="tc-top"><span class="tc-n num">${Math.round(t.p)}</span>
+      <span class="tc-u">of ${goal} g protein today${t.p >= goal ? ' &mdash; goal hit' : ` &middot; ${Math.round(goal - t.p)} g to go`}</span></div>
+    <div class="tc-bar"><i style="width:${pct}%"></i></div>
+    <div class="tc-key"><span class="kc">${Math.round(t.c)} g carbs</span>
+      <span class="kf">${Math.round(t.f)} g fat</span><span class="kk">${Math.round(t.kcal)} cal</span></div>
+  </button>`;
+}
+function openFoodLog(d){
+  d = d || view.logDay || today();
+  view.logDay = d;
+  const isToday = d === today();
+  const rows = dayLog(d).map((e, i) => `<div class="logrow">
+      <button class="n" data-act="log-edit" data-i="${i}">${esc(e.name)}<small>${esc([e.amt, e.t ? new Date(e.t).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : ''].filter(Boolean).join(' · '))} &middot; tap to fix</small></button>
+      <span class="m num">${Math.round(e.p)} g P &middot; ${Math.round(e.c)} g C &middot; ${Math.round(e.kcal)} cal</span>
+      <button class="bar-btn" data-act="log-del" data-i="${i}" aria-label="Remove">${svg('i-x','icon-sm')}</button>
+    </div>`).join('');
+  const t = dayTotals(d);
+  const label = isToday ? 'Today' : new Date(d + 'T12:00').toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
+  openSheet(`<div class="daynav">
+      <button class="bar-btn" data-act="log-day" data-v="-1" aria-label="Day before">${svg('i-back','icon-sm')}</button>
+      <h2>${esc(label)}</h2>
+      <button class="bar-btn fwd" data-act="log-day" data-v="1" aria-label="Next day" ${isToday ? 'disabled' : ''}>${svg('i-back','icon-sm')}</button>
+    </div>
+    <p class="hint">${Math.round(t.p)} g protein &middot; ${Math.round(t.c)} g carbs &middot;
+       ${Math.round(t.f)} g fat &middot; ${Math.round(t.kcal)} calories</p>
+    ${rows || `<p class="hint">Nothing logged ${isToday ? 'yet today' : 'that day'}.</p>`}
+    ${isToday ? recentFoods() : ''}
+    ${weekBars(d)}
+    ${isToday ? `<button class="btn" data-act="log-scan">${svg('i-scan')} Scan a barcode</button>
+    <button class="btn ghost" data-act="log-manual">${svg('i-pencil')} Type it in</button>` : ''}
+    <button class="btn ghost" data-act="close-sheet">Done</button>`);
+}
+/* What he eats, he eats again. The last few different things, one tap each. */
+function recentList(){
+  const seen = new Set(), out = [], days = Object.keys(state.foodLog || {}).sort().reverse();
+  const now = dayLog().map(e => norm(e.name));
+  for (const d of days){
+    for (const e of (state.foodLog[d] || []).slice().reverse()){
+      const k = norm(e.name);
+      if (seen.has(k) || now.includes(k)) continue;
+      seen.add(k); out.push(e);
+      if (out.length >= 6) return out;
+    }
+  }
+  return out;
+}
+function recentFoods(){
+  const r = recentList();
+  if (!r.length) return '';
+  return `<p class="eyebrow">Have it again</p><div class="again">${r.map((e, i) =>
+    `<button class="qchip" data-act="log-again" data-i="${i}">${esc(e.name)} <small>${Math.round(e.p)} g</small></button>`).join('')}</div>`;
+}
+/* Seven days of protein against the goal, so a bad day reads as one bad day. */
+function weekBars(end){
+  const goal = state.prefs.proteinGoal || 150, cols = [];
+  for (let i = 6; i >= 0; i--){
+    const dt = new Date(end + 'T12:00'); dt.setDate(dt.getDate() - i);
+    const k = dt.toISOString().slice(0, 10), p = Math.round(dayTotals(k).p);
+    const h = Math.min(100, Math.round(p / goal * 100));
+    cols.push(`<div class="wb ${p >= goal ? 'hit' : ''} ${k === end ? 'cur' : ''}"><span class="num">${p || ''}</span>
+      <i style="height:${Math.max(h, 3)}%"></i><small>${dt.toLocaleDateString([], {weekday:'narrow'})}</small></div>`);
+  }
+  return `<div class="weekbars" role="img" aria-label="Protein each day this week">${cols.join('')}</div>`;
+}
+
+/* A scanned product: how much did he have? Servings if the label gives one,
+   grams always. The numbers update as he types. */
+function openPortion(hit){
+  view.portion = hit;
+  const sv = hit.servingG ? `<button class="opt" data-act="por-unit" data-v="srv" aria-pressed="true">Servings</button>` : '';
+  openSheet(`<h2>How much did you have?</h2>
+    <p class="hint">${esc([hit.brand, hit.name].filter(Boolean).join(' · '))}${hit.servingTxt ? ' &middot; 1 serving = ' + esc(hit.servingTxt) : ''}</p>
+    <div class="seg">${sv}<button class="opt" data-act="por-unit" data-v="g" aria-pressed="${hit.servingG ? 'false' : 'true'}">Grams</button></div>
+    <input class="field num" type="number" inputmode="decimal" min="0" step="any" data-role="portion"
+           value="${hit.servingG ? 1 : 100}">
+    <p class="hint" id="por-out"></p>
+    <button class="btn" data-act="por-save">${svg('i-check')} Log it</button>
+    <button class="btn ghost" data-act="close-sheet">Cancel</button>`);
+  view.porUnit = hit.servingG ? 'srv' : 'g';
+  portionPreview();
+}
+function portionCalc(){
+  const hit = view.portion, el = document.querySelector('[data-role=portion]');
+  if (!hit || !el) return null;
+  const v = Number(el.value) || 0;
+  const g = view.porUnit === 'srv' ? v * hit.servingG : v;
+  const k = g / 100, n = hit.per100;
+  return { g, v, kcal: n.kcal * k, p: n.p * k, c: n.c * k, f: n.f * k };
+}
+function portionPreview(){
+  const r = portionCalc(), out = document.getElementById('por-out');
+  if (!r || !out) return;
+  out.innerHTML = `<b>${Math.round(r.p)} g protein</b> &middot; ${Math.round(r.c)} g carbs &middot;
+    ${Math.round(r.f)} g fat &middot; ${Math.round(r.kcal)} cal <small>(${Math.round(r.g)} g)</small>`;
+}
+/* Typing a new one and fixing an old one are the same form. A wrong scan or
+   a guessed portion gets corrected here, number by number. */
+function openManualFood(i){
+  const e = i == null ? null : dayLog(view.logDay)[i];
+  view.editLog = e ? i : null;
+  const v = k => e ? esc(String(Math.round(e[k] * 10) / 10)) : '';
+  openSheet(`<h2>${e ? 'Fix this entry' : 'Type it in'}</h2>
+    <label class="flab">What was it<input class="field" data-role="mf-name" placeholder="Quarter-pound burger" value="${e ? esc(e.name) : ''}"></label>
+    <label class="flab">How much<input class="field" data-role="mf-amt" placeholder="1 serving, 200 g, 2 slices" value="${e ? esc(e.amt || '') : ''}"></label>
+    <div class="mgrid">
+      <label class="flab">Protein g<input class="field num" type="number" inputmode="decimal" data-role="mf-p" value="${v('p')}"></label>
+      <label class="flab">Carbs g<input class="field num" type="number" inputmode="decimal" data-role="mf-c" value="${v('c')}"></label>
+      <label class="flab">Fat g<input class="field num" type="number" inputmode="decimal" data-role="mf-f" value="${v('f')}"></label>
+      <label class="flab">Calories<input class="field num" type="number" inputmode="decimal" data-role="mf-k" value="${v('kcal')}"></label>
+    </div>
+    <button class="btn" data-act="mf-save">${svg('i-check')} Log it</button>
+    <button class="btn ghost" data-act="close-sheet">Cancel</button>`);
+}
+
 function screenRecipe(){
   const r = findRecipe(view.recipeId);
   if (!r) return `<div class="empty"><strong>Recipe not found</strong></div>`;
@@ -2010,6 +2243,8 @@ function screenRecipe(){
   </div>
 
   ${meatBlock(r, servings)}
+
+  ${macroBlock(r)}
 
   <button class="btn" data-act="cookalong">${svg('i-speak')} Read it to me, step by step</button>
   <button class="btn ghost" data-act="claude-recipe">${svg('i-sparkle')} Talk it through with Claude</button>
@@ -2197,6 +2432,14 @@ function screenSettings(){
           <button data-act="spice-">&minus;</button><span class="val num">${p.spice}</span>
           <button data-act="spice+">+</button>
         </div></div>
+      <div class="row"><div class="lab"><b>Protein goal</b><small>Grams a day, on the Today card</small></div>
+        <div class="stepper">
+          <button data-act="goal-" aria-label="Lower goal">&minus;</button><span class="val num">${p.proteinGoal || 150}</span>
+          <button data-act="goal+" aria-label="Higher goal">+</button>
+        </div></div>
+      <div class="row"><div class="lab"><b>Recipes that break my food rules</b><small>Fish and seafood, eggs that stay runny</small></div>
+        <button class="opt" data-act="toggle-rules" aria-pressed="${!!p.showRuleBreakers}">${p.showRuleBreakers?'Shown':'Hidden'}</button>
+      </div>
       <div class="row"><div class="lab"><b>Assume staples</b><small>Salt, oil, butter, flour always counted as in stock</small></div>
         <button class="opt" data-act="toggle-staples" aria-pressed="${p.staplesOn}">${p.staplesOn?'On':'Off'}</button>
       </div>
@@ -3063,6 +3306,10 @@ function matchLabel(label){
 
 function askAboutBarcode(hit){
   CAM.hit = hit;
+  if (view.logScan){
+    if (hit.per100){ openPortion(hit); return; }
+    CAM.msg = 'No nutrition facts for that one. Type it in instead.'; renderCamera(); return;
+  }
   const found = matchLabel(hit.name);
   const match = found.item;
   const label = [hit.brand, hit.name, hit.size].filter(Boolean).join(' · ');
@@ -3086,6 +3333,7 @@ function askAboutBarcode(hit){
       ? `<button class="btn ${match ? 'ghost' : ''}" data-act="barcode-yes"
                  data-name="${esc(asIs)}">${match ? 'No &mdash; add it as' : 'Add it as'}
            &ldquo;${esc(asIs)}&rdquo;</button>` : ''}
+    ${hit.per100 ? `<button class="btn ghost" data-act="barcode-log">${svg('i-plus')} I ate some &mdash; log it</button>` : ''}
     <button class="btn ghost" data-act="barcode-no">Neither &mdash; keep scanning</button>`);
 }
 
@@ -3765,7 +4013,72 @@ document.addEventListener('click', e => {
     case 'back':
       view.screen = view.recipeId ? 'cook' : 'cook'; view.recipeId = null; render(); break;
     case 'settings': view.screen = 'settings'; render(); break;
-    case 'close-sheet': closeSheet(); break;
+    case 'close-sheet': closeSheet(); view.portion = null; view.logScan = false; break;
+    case 'food-log': openFoodLog(today()); break;
+    case 'log-day': {
+      const dt = new Date((view.logDay || today()) + 'T12:00'); dt.setDate(dt.getDate() + Number(t.dataset.v));
+      const k = dt.toISOString().slice(0, 10); if (k > today()) break; openFoodLog(k); break;
+    }
+    case 'log-del': dayLog(view.logDay).splice(Number(t.dataset.i), 1); save(); openFoodLog(view.logDay); render(); break;
+    case 'log-scan': closeSheet(); view.logScan = true; openCamera('scan'); break;
+    case 'log-manual': view.logDay = today(); openManualFood(); break;
+    case 'shop-add': {
+      const el = document.querySelector('[data-role=shopadd]'); const n = el && el.value.trim();
+      if (!n) break;
+      addToShopping(n, '', '', aisleOf(n, 'fridge')); save(); render(); toast(n + ' on your list'); break;
+    }
+    case 'shop-staple': {
+      const n = t.dataset.name;
+      const i = state.shopping.findIndex(x => norm(x.item) === norm(n) && !x.done);
+      if (i >= 0){ state.shopping.splice(i, 1); toast(n + ' off your list'); }
+      else { addToShopping(n, '', '', t.dataset.aisle); toast(n + ' on your list'); }
+      save(); render(); break;
+    }
+    case 'log-again': {
+      const e = recentList()[Number(t.dataset.i)]; if (!e) break;
+      logFood({ name: e.name, amt: e.amt, p: e.p, c: e.c, f: e.f, kcal: e.kcal, src: e.src || 'again' });
+      openFoodLog(today()); render(); toast(e.name + ' logged'); break;
+    }
+    case 'log-edit': openManualFood(Number(t.dataset.i)); break;
+    case 'mf-save': {
+      const g = r => Number((document.querySelector('[data-role=mf-' + r + ']') || {}).value) || 0;
+      const name = ((document.querySelector('[data-role=mf-name]') || {}).value || '').trim() || 'Food';
+      const amt = ((document.querySelector('[data-role=mf-amt]') || {}).value || '').trim();
+      const row = { name, amt, p: g('p'), c: g('c'), f: g('f'), kcal: g('k') || g('p')*4 + g('c')*4 + g('f')*9 };
+      if (view.editLog != null){
+        const e = dayLog(view.logDay)[view.editLog];
+        if (e) Object.assign(e, row);
+        view.editLog = null; save(); render(); openFoodLog(view.logDay); toast('Fixed'); break;
+      }
+      logFood(Object.assign(row, { src: 'typed' }));
+      closeSheet(); render(); toast(name + ' logged'); break;
+    }
+    case 'log-recipe': {
+      const r = findRecipe(view.recipeId); if (!r) break;
+      const m = recipeMacros(r);
+      logFood({ name: r.title, amt: '1 serving', p: m.p, c: m.c, f: m.f, kcal: m.kcal, src: 'recipe' });
+      render(); toast(r.title + ' logged: ' + m.p + ' g protein'); break;
+    }
+    case 'barcode-log': if (CAM.hit && CAM.hit.per100){ stopScanLoop(); openPortion(CAM.hit); } break;
+    case 'por-unit': {
+      const el = document.querySelector('[data-role=portion]'); const hit = view.portion;
+      if (!el || !hit) break;
+      const v = Number(el.value) || 0, to = t.dataset.v;
+      if (to !== view.porUnit && hit.servingG)
+        el.value = to === 'g' ? Math.round(v * hit.servingG) : Math.round(v / hit.servingG * 100) / 100;
+      view.porUnit = to;
+      document.querySelectorAll('[data-act=por-unit]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === to));
+      portionPreview(); break;
+    }
+    case 'por-save': {
+      const r = portionCalc(), hit = view.portion; if (!r || !hit) break;
+      logFood({ name: hit.name, amt: view.porUnit === 'srv' ? r.v + ' serving' + (r.v === 1 ? '' : 's') : Math.round(r.g) + ' g',
+                p: r.p, c: r.c, f: r.f, kcal: r.kcal, src: 'barcode', code: hit.code });
+      view.portion = null; closeSheet();
+      if (view.logScan){ view.logScan = false; closeCamera(); }
+      else resumeScanning();
+      render(); toast(hit.name + ' logged: ' + Math.round(r.p) + ' g protein'); break;
+    }
 
     case 'fav': {
       const id = view.recipeId, i = state.favorites.indexOf(id);
@@ -3788,6 +4101,9 @@ document.addEventListener('click', e => {
     case 'kick-close':view.kick = null; render(); break;
     case 'spice+': state.prefs.spice = Math.min(5, state.prefs.spice + 1); save(); render(); break;
     case 'spice-': state.prefs.spice = Math.max(1, state.prefs.spice - 1); save(); render(); break;
+    case 'goal+': state.prefs.proteinGoal = Math.min(300, (state.prefs.proteinGoal || 150) + 5); save(); render(); break;
+    case 'goal-': state.prefs.proteinGoal = Math.max(40, (state.prefs.proteinGoal || 150) - 5); save(); render(); break;
+    case 'toggle-rules': state.prefs.showRuleBreakers = !state.prefs.showRuleBreakers; matchCache.stamp = null; save(); render(); break;
     case 'toggle-staples': state.prefs.staplesOn = !state.prefs.staplesOn; save(); render(); break;
 
     case 'toggle-filters': view.filtersOpen = !view.filtersOpen; render(); break;
@@ -4113,7 +4429,13 @@ document.addEventListener('click', e => {
   }
 });
 
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.role === 'shopadd'){
+    e.preventDefault(); const b = document.querySelector('[data-act=shop-add]'); if (b) b.click();
+  }
+});
 document.addEventListener('input', e => {
+  if (e.target.dataset.role === 'portion'){ portionPreview(); return; }
   if (e.target.dataset.role === 'search'){
     view.search = e.target.value;
     const pos = e.target.selectionStart;
@@ -4161,7 +4483,8 @@ When I say next, give me the next step. When I say again, repeat the last one.
 One action per step, one or two sentences, no lists.
 Say numbers as words, so about ten minutes, not ten to twelve min.
 Tell me how to know it is done by what it looks, smells and sounds like, not just the clock.
-If I ask something in the middle, answer it in a sentence and then put me back where I was.`;
+If I ask something in the middle, answer it in a sentence and then put me back where I was.
+My food rules: eggs only fully cooked; no fish or seafood except cold canned tuna; no peanut butter, honey, coffee or bananas. If a recipe uses one, give me the swap.`;
 
 function haveList(){
   return allItems()
@@ -4326,6 +4649,7 @@ async function runAI(){
       .filter(i => (state.inventory[i.tab][i.name] || {}).have)
       .map(i => i.name);
     const recipe = await window.FrigoAI.invent({
+      proteinGoal: state.prefs.proteinGoal || 150,
       apiKey: state.prefs.apiKey,
       ingredients: pantry,
       filters: view.filters,

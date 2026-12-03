@@ -1,6 +1,6 @@
 # Frigo — where this stands
 
-**Last worked: 2026-08-10.** Read `CLAUDE.md` first, then `.claude/rules/`.
+**Last worked: 2026-12-03.** Read `CLAUDE.md` first, then `.claude/rules/`.
 
 ## What Frigo is
 
@@ -587,3 +587,32 @@ offers to use up **milk and butter** — not the heavy cream he never had.
 python -m http.server 8777       # from this folder
 ```
 Then Chrome at 412×915. The `check-phone` skill does this properly.
+
+## 2026-12-03 — protein, food log, food rules (Claude, from the Lift Log chat)
+
+Jerome is lifting three days a week and aiming for 150 g protein a day. Frigo now
+counts it. All local, no new dependency; the only network call added is the
+nutrition fields on the existing Open Food Facts barcode lookup.
+
+- `nutrition.js` (new, data only): kcal/protein/carbs/fat per recipe unit, keyed
+  "item|unit", plus FRIGO_RULES (his food rules) and FRIGO_SOFT_EGGS.
+- Every recipe card shows protein, carbs and calories per serving; the recipe page
+  shows four tiles and "I ate a serving — log it". Counted from the ingredients,
+  with the rule swaps applied (brown sugar for honey, tahini for peanut butter,
+  soy for fish sauce). Claude-invented recipes return their own perServing.
+- Cook screen: Today card (protein vs goal, carbs, fat, calories, "g to go").
+  Tap it: the day's log, each entry editable (tap) or removable (x), arrows to
+  earlier days, a 7-day protein bar chart, "Have it again" chips.
+- Barcode: scanning now reads nutrition per 100 g and serving size. "I ate some
+  — log it" asks servings or grams and logs it. Scan from the log goes straight there.
+- "High protein" quick chip (35 g+ a serving, most protein first).
+- Recipes that break his rules with no swap (fish, seafood, carbonara) are hidden
+  unless Settings says Shown. Rule notes show on recipe pages.
+- Settings: protein goal stepper, rule-breaker toggle.
+- Fridge: "In your fridge now" chips at the top of each tab, tap to take off.
+- List: add-anything box and one-tap protein staples.
+- Claude prompts (invent + cook-along) carry his food rules and protein target.
+- sw.js cache bumped to frigo-v59 and nutrition.js precached.
+
+Open question for Jerome: what exactly wasn't working with the fridge/pantry lists.
+The Google Sheet sync (sync-sheet.gs) was never set up — no Frigo sheet in his Drive.

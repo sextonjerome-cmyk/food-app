@@ -1001,3 +1001,51 @@ button.score.open{border-color:var(--line-2)}
   font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;
   color:var(--ink-3);text-align:center;margin:0 0 12px;
 }
+
+/* ------------------------------------------------------------ nutrition
+   Protein is the number he is chasing, so it gets the violet; the rest stay
+   quiet. Lime still only ever means "you can cook this". */
+.macros{display:block;font-size:12.5px;color:var(--ink-2);margin:2px 0 4px}
+.macros b{color:var(--near);font-weight:700}
+.mtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mt{background:var(--surface-2);border-radius:var(--r-sm);padding:10px 6px;text-align:center}
+.mt b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.mt small{font-size:11px;color:var(--ink-2)}
+.mt.p b{color:var(--near)} .mt.c b{color:var(--warn)} .mt.f b{color:var(--ink)} .mt.k b{color:var(--ink-2)}
+.todaycard{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;
+  background:linear-gradient(180deg,var(--surface-2),var(--surface));
+  border:1px solid var(--line);border-left:4px solid var(--near);border-radius:18px;padding:12px 15px;margin:2px 0 10px}
+.tc-top{display:flex;align-items:baseline;gap:10px}
+.tc-n{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1;color:var(--near)}
+.tc-u{font-size:14px;color:var(--ink-2);font-weight:600}
+.tc-bar{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+.tc-bar i{display:block;height:100%;background:var(--near);border-radius:3px}
+.tc-key{display:flex;gap:14px;margin-top:8px;font-size:11.5px;color:var(--ink-2)}
+.tc-key .kc{color:var(--warn)}
+.logrow{display:grid;grid-template-columns:1fr auto 44px;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.logrow .n{font-weight:600;font-size:14.5px}
+.logrow .n small{display:block;font-weight:400;color:var(--ink-3);font-size:12px}
+.logrow .m{font-size:12px;color:var(--ink-2);text-align:right}
+.sheet-inner input.field{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line-2);border-radius:var(--r-sm);
+  background:var(--surface-2);color:var(--ink);font:inherit;font-size:18px}
+.sheet-inner .seg{display:flex;gap:8px}
+.flab{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#por-out b{color:var(--near)}
+.daynav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}
+.daynav .fwd svg{transform:scaleX(-1)}
+.daynav .bar-btn[disabled]{opacity:.3}
+.logrow button.n{all:unset;cursor:pointer;font-weight:600;font-size:14.5px;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.logrow button.n:focus-visible{outline:2px solid var(--near);outline-offset:2px}
+.again{display:flex;flex-wrap:wrap;gap:8px}
+.again .qchip small{color:var(--near);font-weight:700;margin-left:4px}
+.weekbars{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:110px;align-items:end;margin:6px 0 4px}
+.wb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.wb i{display:block;width:70%;max-width:26px;background:var(--line-2);border-radius:5px 5px 2px 2px}
+.wb.hit i{background:var(--near)} .wb.cur i{outline:2px solid var(--near);outline-offset:1px}
+.wb span{font-size:10.5px;color:var(--ink-2);min-height:13px}
+.wb small{font-size:11px;color:var(--ink-3)}
+.havestrip{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
+.havestrip .qchip.on{background:var(--accent-dim);color:var(--accent);border-color:transparent;display:inline-flex;align-items:center;gap:6px}
+.havestrip .qchip.on svg{width:14px;height:14px;opacity:.7}
+.qchip.on{background:var(--accent-dim);color:var(--accent);border-color:transparent}
