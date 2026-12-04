@@ -1,6 +1,6 @@
 # Frigo — where this stands
 
-**Last worked: 2026-12-03.** Read `CLAUDE.md` first, then `.claude/rules/`.
+**Last worked: 2026-12-03.** Latest: Lift Log look + protein and cooking streaks (round 1 of 20). Read `CLAUDE.md` first, then `.claude/rules/`.
 
 ## What Frigo is
 
@@ -13,7 +13,7 @@ phone except the optional "invent me something" call.
 
 | Decision | Answer |
 |---|---|
-| Look | **Dark Kitchen** — Jerome picked #4 from a ten-way style picker on 2026-08-09. Tokens are in `.claude/rules/ui-style.md` and are binding. |
+| Look | **Lift Log dark** (2026-12-03) — same look as his Lift Log gym app. Tokens are in `.claude/rules/ui-style.md` and are binding. |
 | Platform | Web app on **Samsung**, added to home screen. Not iOS, not an app store. |
 | Recipes | **Both** — a researched built-in collection *plus* an "Ask AI" button. |
 | Recipe quality | Researched and vetted, never invented. Jerome was explicit: no SEO-farm filler with fake 4.8 stars. The bar is in `.claude/rules/recipe-vetting.md`. |

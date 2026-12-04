@@ -122,7 +122,7 @@ const FRESH = () => ({
     { id:'airfryer',   name:'Air Fryer',    qt:2 },
     { id:'ricecooker', name:'Rice Cooker',  qt:1.5 }
   ],
-  ratings:{}, cooked:{}, favorites:[], notes:{}, foodLog:{},
+  ratings:{}, cooked:{}, cookDays:{}, favorites:[], notes:{}, foodLog:{},
   shopping:[], planned:[], aiRecipes:[], myRecipes:[],
   prefs:{ servings:2, spice:3, theme:'auto', apiKey:'', staplesOn:true,
           syncUrl:'', syncedAt:0, proteinGoal:150, showRuleBreakers:false }
@@ -136,6 +136,7 @@ function load(){
     if(!raw) { seedStaples(); return; }
     const saved = JSON.parse(raw);
     state = deepMerge(FRESH(), saved);
+    Object.values(state.cooked || {}).forEach(d => { if (d) state.cookDays[d] = 1; });
     /* Shopping rows saved before the unit fix carry the quantity as a frozen
        string — "4 piece eggs" — so fixing qtyLabel() never reached them. */
     (state.shopping || []).forEach(s => {
@@ -234,6 +235,7 @@ function mergeStates(mine, theirs){
 
   out.ratings   = fillGaps(out.ratings,   theirs.ratings);
   out.cooked    = fillGaps(out.cooked,    theirs.cooked);
+  out.cookDays  = fillGaps(out.cookDays,  theirs.cookDays);
   out.notes     = fillGaps(out.notes,     theirs.notes);
   out.favorites = unionBy(out.favorites, theirs.favorites, x => norm(String(x)));
 
@@ -1566,7 +1568,7 @@ function screenCook(){
       `<button class="qchip" data-act="quick" data-v="${v}"
                aria-pressed="${view.quick === v}">${esc(l)}</button>`).join('')}</div>`;
 
-  const bar = todayCard() + score + chips + `<div class="filterbar">
+  const bar = todayCard() + streakCard() + score + chips + `<div class="filterbar">
       <div class="searchbox">${svg('i-search')}
         <input type="text" placeholder="Search recipes" value="${esc(view.recipeSearch)}"
                data-role="rsearch" enterkeyhint="search" autocomplete="off">
@@ -2071,6 +2073,46 @@ function todayCard(){
     <div class="tc-key"><span class="kc">${Math.round(t.c)} g carbs</span>
       <span class="kf">${Math.round(t.f)} g fat</span><span class="kk">${Math.round(t.kcal)} cal</span></div>
   </button>`;
+}
+/* ------------------------------------------------------------- streaks
+   Borrowed from Lift Log: a run of days in a row, and today never breaks it
+   before it is over — the count starts from yesterday until today is hit.
+   Protein counts at 90% of the goal, the same line Lift Log draws (135 of 150). */
+function dayKey(back){
+  const d = new Date(); d.setDate(d.getDate() - back);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+function runOfDays(hit){
+  let start = hit(dayKey(0)) ? 0 : 1, n = 0;
+  while (n < 3650 && hit(dayKey(start + n))) n++;
+  return n;
+}
+function proteinHit(d){
+  const goal = state.prefs.proteinGoal || 150;
+  const log = (state.foodLog || {})[d];
+  if (!log || !log.length) return false;
+  return log.reduce((a, e) => a + (e.p || 0), 0) >= goal * 0.9;
+}
+function cookHit(d){ return !!(state.cookDays || {})[d]; }
+function markCooked(){
+  state.cookDays = state.cookDays || {};
+  state.cookDays[today()] = 1;
+}
+function streakCard(){
+  const goal = state.prefs.proteinGoal || 150, line = Math.round(goal * 0.9);
+  const p = runOfDays(proteinHit), c = runOfDays(cookHit);
+  const pToday = proteinHit(today()), cToday = cookHit(today());
+  const flame = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.6 0 2.4-1.3 2.2-3.2C17.6 10.6 19 13 19 15.5 19 19.6 15.9 22 12 22s-7-2.4-7-6.3C5 10.8 9.6 8.6 12 2z"/></svg>`;
+  const one = (n, hot, unit, note) => `<div class="streak ${hot ? 'hot' : ''}">
+      <div class="flame">${flame}</div>
+      <div class="st-txt"><b class="num">${n}</b><span>${unit}</span><small>${note}</small></div>
+    </div>`;
+  const pNote = pToday ? 'Today counts.' : (p ? `Get ${line} g for day ${p + 1}` : `Get ${line} g to start`);
+  const cNote = cToday ? 'Cooked today.' : (c ? `Cook for day ${c + 1}` : 'Cook tonight to start');
+  return `<div class="streaks" data-feat="streaks">
+    ${one(p, pToday, p === 1 ? 'day protein' : 'days protein', pNote)}
+    ${one(c, cToday, c === 1 ? 'day cooking' : 'days cooking', cNote)}
+  </div>`;
 }
 function openFoodLog(d){
   d = d || view.logDay || today();
@@ -3981,6 +4023,7 @@ document.addEventListener('click', e => {
     if (r){
       state.ratings[r.id] = Number(t.dataset.rate);
       state.cooked[r.id] = isoPlus(0);
+      markCooked();
       save(); render();
       toast(Number(t.dataset.rate) >= 4 ? 'Noted — this one comes back to the top' : 'Noted');
     }
@@ -4315,7 +4358,7 @@ document.addEventListener('click', e => {
       releaseWakeLock();
       const done = findRecipe(view.cookAlong && view.cookAlong.recipeId);
       view.cookAlong = null;
-      if (done) state.cooked[done.id] = isoPlus(0);
+      if (done) { state.cooked[done.id] = isoPlus(0); markCooked(); }
       save(); render();
       openUsedUp();
       break;

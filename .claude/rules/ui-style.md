@@ -1,4 +1,32 @@
-# Rule — the look: After Dark
+# Rule — the look: Lift Log (current, from 2026-12-03)
+
+Jerome asked on 2026-12-03 for Frigo to wear **Lift Log's dark look** so his food app
+and gym app feel like one family. This section overrides the After Dark palette and
+type below wherever they disagree; the layout, spacing, touch-target and "colour means
+a state" rules below still stand.
+
+- **Ground:** steel black `--bg #090C10`, cards `--surface #141920`, chips/inputs
+  `--surface-2 #1E2630`, blue-white ink `--ink #CFE6FF`, secondary `--ink-2 #A3B3E6`.
+- **Ready = green** `--accent #45D08A` (was lime). Still means *you can cook this*, only.
+  Violet `--near #9F8CFF` = one thing away. Coral `--need #FF6B7A` = must buy.
+- **Buttons:** Lift Log blue `--press #2F6FE0`, chunky 3D — `box-shadow: 0 4px 0
+  var(--press-edge)`, pressing in 3 px on tap. Secondary buttons use `--surface-2`
+  with a dark `--edge` shadow.
+- **Numbers that count you up** (protein grams, streak days) are gold `--gold #FFD23F`.
+- **Cards:** 22 px radius, no outline; in dark, a 3 px top edge cycling cyan / green /
+  violet / orange / pink (`--c1`…`--c5`).
+- **Type:** Fredoka for headings and big numbers (`--display`), Nunito for body. Both
+  are **bundled in `fonts/`** (OFL) — never load them from Google Fonts.
+- **Bottom nav:** each icon has its own colour (orange / blue / green / violet); the
+  active one sits in a soft pill of its colour.
+- **Streak cards** (from Lift Log): flame tile turns orange when today counts.
+- Light mode uses Lift Log's light values (`#E9EDF1` ground, `#1D5BD6` buttons,
+  `#136B41` green).
+
+---
+
+## Previous look (After Dark) — kept for history
+
 
 Jerome picked **G, After Dark**, from the eight-way redesign on 2026-08-31, replacing the
 original "Dark Kitchen" (style 04, chosen 2026-08-09). This file is binding. Don't improvise

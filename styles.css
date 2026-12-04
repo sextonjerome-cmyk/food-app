@@ -1,90 +1,121 @@
 /* ==========================================================================
-   Frigo — After Dark
-   Deep indigo ground, one electric lime that only ever means "you can cook
-   this", coral only for "you can't". Colour is never decoration here: if
-   something is bright, it is telling you whether you can eat tonight.
-   Dark is primary. Light is the same logic in daylight, never washed out.
+   Frigo — the Lift Log look (Dec 2026)
+   Steel-black ground, rounded Fredoka type, chunky 3D blue buttons, gold
+   numbers and a colour edge on each card, taken from Jerome's Lift Log so
+   his two apps feel like one family. Green still only ever means "you can
+   cook this"; violet is one thing away; coral is must-buy.
    All colour lives in tokens; nothing is declared only inside a media block.
    ========================================================================== */
 
+@font-face{font-family:"Fredoka";font-weight:600;font-display:swap;src:url(fonts/fredoka-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Fredoka";font-weight:700;font-display:swap;src:url(fonts/fredoka-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:500;font-display:swap;src:url(fonts/nunito-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format("woff2")}
+
 :root{
-  /* ground */
-  --bg:#0E1020;
-  --surface:#171A31;
-  --surface-2:#1F2340;
-  --line:#2A2F52;
-  --line-2:#3A4070;
+  /* ground — Lift Log's steel black */
+  --bg:#090C10;
+  --surface:#141920;
+  --surface-2:#1E2630;
+  --line:#252D37;
+  --line-2:#34404D;
 
-  /* ink */
-  --ink:#EEF0FA;
-  --ink-2:#9096BE;
-  --ink-3:#666C96;
+  /* ink — blue-white, never plain white */
+  --ink:#CFE6FF;
+  --ink-2:#A3B3E6;
+  --ink-3:#6B7A99;
 
-  /* the one accent — electric lime. It means READY, nowhere else. */
-  --accent:#B8F03C;
-  --accent-2:#C9F76A;
-  --accent-ink:#141A05;
-  --accent-dim:#222C18;
+  /* READY — Lift Log's green. Still means "you can cook this", nowhere else. */
+  --accent:#45D08A;
+  --accent-2:#6BE0A3;
+  --accent-ink:#06140C;
+  --accent-dim:#10281B;
 
   /* semantic */
-  --have:#B8F03C;
-  --near:#8B7BF7;
-  --need:#FF7A5C;
-  --warn:#FFC24D;
+  --have:#45D08A;
+  --near:#9F8CFF;
+  --need:#FF6B7A;
+  --warn:#FFB547;
 
-  --r:14px;
-  --r-sm:10px;
+  /* Lift Log's buttons, numbers and card colours */
+  --press:#2F6FE0;
+  --press-ink:#F4F8FF;
+  --press-edge:#1B3F94;
+  --edge:rgba(0,0,0,.55);
+  --gold:#FFD23F;
+  --label:#B9A8FF;
+  --c1:#4CC9F0; --c2:#45D08A; --c3:#9F8CFF; --c4:#FFB547; --c5:#FF7AB0;
+
+  --r:22px;
+  --r-sm:14px;
   --r-pill:999px;
-  --shadow:0 10px 30px -14px rgba(0,0,0,.9);
+  --shadow:0 0 0 1px rgba(255,255,255,.04),0 10px 28px -14px rgba(0,0,0,.8);
   --scrim:rgba(0,0,0,.62);
 
-  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Fredoka","Nunito",system-ui,sans-serif;
   --font-num:ui-monospace,"Roboto Mono",Consolas,monospace;
 
   --pad:16px;
-  --tab-h:60px;
+  --tab-h:64px;
 }
 
 @media (prefers-color-scheme: light){
   :root:not([data-theme="dark"]){
-    --bg:#F5F6FC;
-    --surface:#FFFFFF;
-    --surface-2:#ECEEF8;
-    --line:#E1E4F1;
-    --line-2:#C6CBE2;
-    --ink:#11132A;
-    --ink-2:#545A80;
-    --ink-3:#858AAC;
-    --accent:#4C6B00;
-    --accent-2:#3B5300;
-    --accent-ink:#FFFFFF;
-    --accent-dim:#EEF6DA;
-    --have:#4C6B00;
-    --near:#5B45C9;
-    --need:#C2412A;
-    --warn:#8A6412;
-    --shadow:0 6px 20px -12px rgba(20,24,60,.34);
-    --scrim:rgba(14,16,32,.46);
+  --bg:#E9EDF1;
+  --surface:#FBFCFD;
+  --surface-2:#E6EBF0;
+  --line:#CFD7DF;
+  --line-2:#B4BFCA;
+  --ink:#18212B;
+  --ink-2:#5A6776;
+  --ink-3:#7F8B98;
+  --accent:#136B41;
+  --accent-2:#0E5534;
+  --accent-ink:#F4FFF8;
+  --accent-dim:#DDF1E6;
+  --have:#136B41;
+  --near:#5B45C9;
+  --need:#B3263A;
+  --warn:#8A5A00;
+  --press:#1D5BD6;
+  --press-ink:#F7FAFF;
+  --press-edge:#123F9E;
+  --edge:rgba(0,0,0,.16);
+  --gold:#8A6100;
+  --label:#5B45C9;
+  --c1:#1479A8; --c2:#136B41; --c3:#5B45C9; --c4:#A35A00; --c5:#B0306A;
+  --shadow:0 1px 2px rgba(20,30,42,.05),0 6px 20px -8px rgba(20,30,42,.10);
+  --scrim:rgba(14,16,32,.46);
   }
 }
 :root[data-theme="light"]{
-  --bg:#F5F6FC;
-  --surface:#FFFFFF;
-  --surface-2:#ECEEF8;
-  --line:#E1E4F1;
-  --line-2:#C6CBE2;
-  --ink:#11132A;
-  --ink-2:#545A80;
-  --ink-3:#858AAC;
-  --accent:#4C6B00;
-  --accent-2:#3B5300;
-  --accent-ink:#FFFFFF;
-  --accent-dim:#EEF6DA;
-  --have:#4C6B00;
+  --bg:#E9EDF1;
+  --surface:#FBFCFD;
+  --surface-2:#E6EBF0;
+  --line:#CFD7DF;
+  --line-2:#B4BFCA;
+  --ink:#18212B;
+  --ink-2:#5A6776;
+  --ink-3:#7F8B98;
+  --accent:#136B41;
+  --accent-2:#0E5534;
+  --accent-ink:#F4FFF8;
+  --accent-dim:#DDF1E6;
+  --have:#136B41;
   --near:#5B45C9;
-  --need:#C2412A;
-  --warn:#8A6412;
-  --shadow:0 6px 20px -12px rgba(20,24,60,.34);
+  --need:#B3263A;
+  --warn:#8A5A00;
+  --press:#1D5BD6;
+  --press-ink:#F7FAFF;
+  --press-edge:#123F9E;
+  --edge:rgba(0,0,0,.16);
+  --gold:#8A6100;
+  --label:#5B45C9;
+  --c1:#1479A8; --c2:#136B41; --c3:#5B45C9; --c4:#A35A00; --c5:#B0306A;
+  --shadow:0 1px 2px rgba(20,30,42,.05),0 6px 20px -8px rgba(20,30,42,.10);
   --scrim:rgba(14,16,32,.46);
 }
 
@@ -1049,3 +1080,68 @@ button.score.open{border-color:var(--line-2)}
 .havestrip .qchip.on{background:var(--accent-dim);color:var(--accent);border-color:transparent;display:inline-flex;align-items:center;gap:6px}
 .havestrip .qchip.on svg{width:14px;height:14px;opacity:.7}
 .qchip.on{background:var(--accent-dim);color:var(--accent);border-color:transparent}
+
+
+/* ===================================================== Lift Log pass
+   Everything below brings Lift Log's look over: bubbly 3D buttons, rounded
+   display type, a colour edge on each card in dark mode, gold numbers, and
+   the flame streak cards. Tokens above do most of the work. */
+body{font-weight:600}
+h1,h2,h3,.bar h1,.score-n,.tc-n{font-family:var(--display)}
+h1,h2,h3{font-weight:600;letter-spacing:-.01em}
+.bar h1{font-size:24px;font-weight:700}
+.eyebrow{color:var(--label);font-weight:800}
+
+/* buttons: chunky, pressed in when tapped */
+.btn{border-radius:var(--r-sm);font-weight:800;background:var(--press);color:var(--press-ink);
+     box-shadow:0 4px 0 var(--press-edge);transition:transform .07s ease,box-shadow .07s ease,background .15s ease}
+.btn:hover{background:var(--press)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--press-edge)}
+.btn.ghost{background:var(--surface-2);color:var(--ink);border:0;box-shadow:0 4px 0 var(--edge)}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.ghost:active{box-shadow:0 1px 0 var(--edge)}
+.btn[disabled]{box-shadow:none}
+.qchip,.opt,.fbtn{box-shadow:0 3px 0 var(--edge);transition:transform .07s ease,box-shadow .07s ease}
+.qchip:active,.opt:active,.fbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}
+
+/* cards: rounder, no outline, colour edge on top in dark */
+.card,.score,.todaycard{border:0;border-radius:var(--r);box-shadow:var(--shadow)}
+.score{background:var(--surface)}
+.score-n{color:var(--accent)}
+.tc-n{color:var(--gold)}
+.tc-bar i{background:var(--gold)}
+:root:not([data-theme="light"]) .rcard:nth-of-type(5n+1),:root:not([data-theme="light"]) .score{--pc:var(--c1)}
+:root:not([data-theme="light"]) .rcard:nth-of-type(5n+2){--pc:var(--c2)}
+:root:not([data-theme="light"]) .rcard:nth-of-type(5n+3){--pc:var(--c3)}
+:root:not([data-theme="light"]) .rcard:nth-of-type(5n+4){--pc:var(--c4)}
+:root:not([data-theme="light"]) .rcard:nth-of-type(5n){--pc:var(--c5)}
+:root:not([data-theme="light"]) .todaycard{--pc:var(--c4)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .rcard,:root:not([data-theme="light"]) .score,:root:not([data-theme="light"]) .todaycard{border-top:3px solid color-mix(in srgb,var(--pc,var(--c1)) 70%,transparent)}
+  :root:not([data-theme="light"]) .section>h2{color:var(--c1)}
+}
+:root[data-theme="dark"] .rcard,:root[data-theme="dark"] .score,:root[data-theme="dark"] .todaycard{border-top:3px solid color-mix(in srgb,var(--pc,var(--c1)) 70%,transparent)}
+:root[data-theme="dark"] .section>h2{color:var(--c1)}
+
+/* bottom nav: colourful icons, a soft pill behind the active one */
+#tabbar{background:var(--surface);border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.tab{font-weight:700;font-size:11px;color:var(--ink-3)}
+.tab:nth-child(1){--ic:#FF8A3D}.tab:nth-child(2){--ic:#3D7BFF}.tab:nth-child(3){--ic:#2FBF71}.tab:nth-child(4){--ic:#9F6BFF}
+.tab .icon{width:24px;height:24px;padding:3px 12px;box-sizing:content-box;border-radius:999px;
+           color:color-mix(in srgb,var(--ic,var(--ink-3)) 70%,var(--ink-3));transition:background .15s ease}
+.tab[aria-current="page"]{color:var(--ink)}
+.tab[aria-current="page"] .icon{background:color-mix(in srgb,var(--ic) 22%,transparent);color:var(--ic)}
+
+/* ---------- streaks (from Lift Log) ---------- */
+.streaks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.streak{display:flex;align-items:center;gap:10px;padding:12px;border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);min-width:0}
+.flame{flex:0 0 44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--surface-2);color:var(--ink-3)}
+.flame svg{width:24px;height:24px;fill:currentColor}
+.streak.hot .flame{background:#F2542D;color:#FFF6EE;box-shadow:0 6px 18px -6px rgba(242,84,45,.6)}
+.st-txt{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.st-txt b{font:700 26px/1 var(--display);color:var(--gold)}
+.st-txt span{font-size:12.5px;font-weight:800;color:var(--ink)}
+.st-txt small{font-size:11.5px;color:var(--ink-2);font-weight:600;margin-top:2px}
+.streak.hot .flame svg{animation:flick 1.6s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes flick{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.06,.96) rotate(-2deg)}50%{transform:scale(.97,1.05) rotate(1deg)}75%{transform:scale(1.04,.98) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.streak.hot .flame svg{animation:none}.btn,.btn:active,.qchip:active,.opt:active,.fbtn:active{transform:none}}
