@@ -1198,3 +1198,11 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}
 .gymrow{flex-wrap:wrap}
 .gymdays{display:flex;gap:6px;flex-wrap:wrap}
 .gymdays .opt{min-width:44px;min-height:44px;padding:0}
+
+/* ---------- link to Lift Log ---------- */
+.ll-link{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border-radius:var(--r-sm);
+  background:var(--press);color:var(--press-ink);font-weight:800;text-decoration:none;box-shadow:0 4px 0 var(--press-edge)}
+.ll-link:active{transform:translateY(3px);box-shadow:0 1px 0 var(--press-edge)}
+.ll-ic svg{width:22px;height:22px;fill:currentColor;display:block}
+.ll-tx{flex:1}
+.ll-go{width:8px;height:8px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);margin-right:4px}

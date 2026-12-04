@@ -2083,6 +2083,14 @@ function todayCard(){
 /* Gym days — the same Tuesday / Thursday / Sunday Lift Log trains on, editable in
    Settings. On those days the Cook screen leads with what refuels best: dishes
    with the most protein per serving that he can make now, or nearly. */
+/* Frigo's sister app — his gym tracker, a claude.ai page. Opening it is a link
+   he taps, not a request the app makes. */
+const LIFT_LOG_URL = 'https://claude.ai/artifact/UdVr9xMkdRFv2S6xhUyRKk';
+function liftLogLink(label){
+  return `<a class="ll-link" href="${LIFT_LOG_URL}" target="_blank" rel="noopener">
+    <span class="ll-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h2V7h3v10H5v-3H3v-4zm18 0h-2V7h-3v10h3v-3h2v-4zM8 11h8v2H8z"/></svg></span>
+    <span class="ll-tx">${label}</span><span class="ll-go" aria-hidden="true"></span></a>`;
+}
 function isGymDay(){ return (state.prefs.gymDays || [0,2,4]).includes(new Date().getDay()); }
 function gymCard(){
   if (!isGymDay()) return '';
@@ -2101,6 +2109,7 @@ function gymCard(){
     <div class="gy-top"><div class="gy-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h2V7h3v10H5v-3H3v-4zm18 0h-2V7h-3v10h3v-3h2v-4zM8 11h8v2H8z"/></svg></div>
       <div><b>Gym day: refuel</b><small>${head}</small></div></div>
     ${rows || '<p class="gy-none">No high-protein dish is close right now. Tick what you have in Fridge, or log a shake.</p>'}
+    ${liftLogLink('Log today\'s workout in Lift Log')}
   </div>`;
 }
 /* ------------------------------------------------------------- streaks
@@ -2546,6 +2555,8 @@ function screenSettings(){
           <button data-act="goal-" aria-label="Lower goal">&minus;</button><span class="val num">${p.proteinGoal || 150}</span>
           <button data-act="goal+" aria-label="Higher goal">+</button>
         </div></div>
+      <div class="row"><div class="lab"><b>Lift Log</b><small>Your gym tracker. Same look, same protein goal.</small></div></div>
+      ${liftLogLink('Open Lift Log')}
       <div class="row gymrow"><div class="lab"><b>Gym days</b><small>Frigo suggests high-protein meals on these days</small></div>
         <div class="gymdays">${['S','M','T','W','T','F','S'].map((d, i) =>
           `<button class="opt" data-act="gymday" data-v="${i}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]}" aria-pressed="${(p.gymDays || [0,2,4]).includes(i)}">${d}</button>`).join('')}</div></div>
