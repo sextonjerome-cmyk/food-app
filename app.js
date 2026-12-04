@@ -2133,11 +2133,22 @@ function openFoodLog(d){
     <p class="hint">${Math.round(t.p)} g protein &middot; ${Math.round(t.c)} g carbs &middot;
        ${Math.round(t.f)} g fat &middot; ${Math.round(t.kcal)} calories</p>
     ${rows || `<p class="hint">Nothing logged ${isToday ? 'yet today' : 'that day'}.</p>`}
-    ${isToday ? recentFoods() : ''}
+    ${isToday ? shakeRow() + recentFoods() : ''}
     ${weekBars(d)}
     ${isToday ? `<button class="btn" data-act="log-scan">${svg('i-scan')} Scan a barcode</button>
     <button class="btn ghost" data-act="log-manual">${svg('i-pencil')} Type it in</button>` : ''}
     <button class="btn ghost" data-act="close-sheet">Done</button>`);
+}
+/* Lift Log's shake button, the same three: one scoop of whey, and what it is
+   shaken with. Milk is what he actually uses most. Figures per shake. */
+const SHAKES = [
+  { id:'milk',     name:'Protein shake, milk',          amt:'1 scoop + 1 cup milk',     p:32, c:15, f:6.5, kcal:240 },
+  { id:'fairlife', name:'Protein shake, Fairlife milk', amt:'1 scoop + 1 cup Fairlife', p:37, c:9,  f:6,   kcal:240 },
+  { id:'water',    name:'Protein shake, water',         amt:'1 scoop + water',          p:24, c:3,  f:1.5, kcal:120 }
+];
+function shakeRow(){
+  return `<p class="eyebrow">Shake</p><div class="shakes">${SHAKES.map(k =>
+    `<button class="shake" data-act="log-shake" data-v="${k.id}"><b class="num">+${k.p}</b><span>${k.id === 'water' ? 'Water' : k.id === 'fairlife' ? 'Fairlife' : 'Milk'}</span></button>`).join('')}</div>`;
 }
 /* What he eats, he eats again. The last few different things, one tap each. */
 function recentList(){
@@ -2146,7 +2157,7 @@ function recentList(){
   for (const d of days){
     for (const e of (state.foodLog[d] || []).slice().reverse()){
       const k = norm(e.name);
-      if (seen.has(k) || now.includes(k)) continue;
+      if (seen.has(k) || now.includes(k) || e.src === 'shake') continue;
       seen.add(k); out.push(e);
       if (out.length >= 6) return out;
     }
@@ -4081,6 +4092,11 @@ document.addEventListener('click', e => {
       const e = recentList()[Number(t.dataset.i)]; if (!e) break;
       logFood({ name: e.name, amt: e.amt, p: e.p, c: e.c, f: e.f, kcal: e.kcal, src: e.src || 'again' });
       openFoodLog(today()); render(); toast(e.name + ' logged'); break;
+    }
+    case 'log-shake': {
+      const k = SHAKES.find(x => x.id === t.dataset.v); if (!k) break;
+      logFood({ name: k.name, amt: k.amt, p: k.p, c: k.c, f: k.f, kcal: k.kcal, src: 'shake' });
+      openFoodLog(today()); render(); toast(`Shake logged — +${k.p} g protein`); break;
     }
     case 'log-edit': openManualFood(Number(t.dataset.i)); break;
     case 'mf-save': {
