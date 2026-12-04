@@ -125,7 +125,7 @@ const FRESH = () => ({
   ratings:{}, cooked:{}, cookDays:{}, favorites:[], notes:{}, foodLog:{},
   shopping:[], planned:[], aiRecipes:[], myRecipes:[],
   prefs:{ servings:2, spice:3, theme:'auto', apiKey:'', staplesOn:true,
-          syncUrl:'', syncedAt:0, proteinGoal:150, showRuleBreakers:false }
+          syncUrl:'', syncedAt:0, proteinGoal:150, gymDays:[0,2,4], showRuleBreakers:false }
 });
 
 let state = FRESH();
@@ -1568,7 +1568,7 @@ function screenCook(){
       `<button class="qchip" data-act="quick" data-v="${v}"
                aria-pressed="${view.quick === v}">${esc(l)}</button>`).join('')}</div>`;
 
-  const bar = todayCard() + streakCard() + score + chips + `<div class="filterbar">
+  const bar = todayCard() + streakCard() + gymCard() + score + chips + `<div class="filterbar">
       <div class="searchbox">${svg('i-search')}
         <input type="text" placeholder="Search recipes" value="${esc(view.recipeSearch)}"
                data-role="rsearch" enterkeyhint="search" autocomplete="off">
@@ -2080,6 +2080,29 @@ function todayCard(){
       <span class="kf">${Math.round(t.f)} g fat</span><span class="kk">${Math.round(t.kcal)} cal</span></div>
   </button>`;
 }
+/* Gym days — the same Tuesday / Thursday / Sunday Lift Log trains on, editable in
+   Settings. On those days the Cook screen leads with what refuels best: dishes
+   with the most protein per serving that he can make now, or nearly. */
+function isGymDay(){ return (state.prefs.gymDays || [0,2,4]).includes(new Date().getDay()); }
+function gymCard(){
+  if (!isGymDay()) return '';
+  const goal = state.prefs.proteinGoal || 150, left = Math.max(0, Math.round(goal - dayTotals().p));
+  const picks = matchRecipes()
+    .filter(m => m.missing.length <= 1 && recipeMacros(m.r).p >= 30)
+    .sort((a, b) => (a.missing.length - b.missing.length) || (recipeMacros(b.r).p - recipeMacros(a.r).p))
+    .slice(0, 3);
+  const rows = picks.map(m => {
+    const pr = Math.round(recipeMacros(m.r).p);
+    const tag = m.missing.length ? `<em class="gy-near">need ${esc(m.missing[0].item || m.missing[0].ing?.item || '1 thing')}</em>` : `<em class="gy-ready">ready now</em>`;
+    return `<button class="gy-row" data-open="${esc(m.r.id)}"><b class="num">${pr} g</b><span>${esc(m.r.title)}${tag}</span></button>`;
+  }).join('');
+  const head = left ? `${left} g of protein to go today.` : 'Protein goal already hit. Nice.';
+  return `<div class="gymcard" data-feat="gym">
+    <div class="gy-top"><div class="gy-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h2V7h3v10H5v-3H3v-4zm18 0h-2V7h-3v10h3v-3h2v-4zM8 11h8v2H8z"/></svg></div>
+      <div><b>Gym day: refuel</b><small>${head}</small></div></div>
+    ${rows || '<p class="gy-none">No high-protein dish is close right now. Tick what you have in Fridge, or log a shake.</p>'}
+  </div>`;
+}
 /* ------------------------------------------------------------- streaks
    Borrowed from Lift Log: a run of days in a row, and today never breaks it
    before it is over — the count starts from yesterday until today is hit.
@@ -2523,6 +2546,9 @@ function screenSettings(){
           <button data-act="goal-" aria-label="Lower goal">&minus;</button><span class="val num">${p.proteinGoal || 150}</span>
           <button data-act="goal+" aria-label="Higher goal">+</button>
         </div></div>
+      <div class="row gymrow"><div class="lab"><b>Gym days</b><small>Frigo suggests high-protein meals on these days</small></div>
+        <div class="gymdays">${['S','M','T','W','T','F','S'].map((d, i) =>
+          `<button class="opt" data-act="gymday" data-v="${i}" aria-label="${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][i]}" aria-pressed="${(p.gymDays || [0,2,4]).includes(i)}">${d}</button>`).join('')}</div></div>
       <div class="row"><div class="lab"><b>Recipes that break my food rules</b><small>Fish and seafood, eggs that stay runny</small></div>
         <button class="opt" data-act="toggle-rules" aria-pressed="${!!p.showRuleBreakers}">${p.showRuleBreakers?'Shown':'Hidden'}</button>
       </div>
@@ -4193,6 +4219,11 @@ document.addEventListener('click', e => {
     case 'kick-close':view.kick = null; render(); break;
     case 'spice+': state.prefs.spice = Math.min(5, state.prefs.spice + 1); save(); render(); break;
     case 'spice-': state.prefs.spice = Math.max(1, state.prefs.spice - 1); save(); render(); break;
+    case 'gymday': {
+      const d = Number(t.dataset.v), g = new Set(state.prefs.gymDays || [0,2,4]);
+      g.has(d) ? g.delete(d) : g.add(d);
+      state.prefs.gymDays = [...g].sort(); save(); render(); break;
+    }
     case 'goal+': state.prefs.proteinGoal = Math.min(300, (state.prefs.proteinGoal || 150) + 5); save(); render(); break;
     case 'goal-': state.prefs.proteinGoal = Math.max(40, (state.prefs.proteinGoal || 150) - 5); save(); render(); break;
     case 'toggle-rules': state.prefs.showRuleBreakers = !state.prefs.showRuleBreakers; matchCache.stamp = null; save(); render(); break;

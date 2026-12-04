@@ -1180,3 +1180,21 @@ h1,h2,h3{font-weight:600;letter-spacing:-.01em}
 @keyframes celPop{from{transform:translateY(30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
 @keyframes celFly{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(200deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.celebrate.go,.celebrate.go .burst i{animation:none}}
+
+/* ---------- gym day card ---------- */
+.gymcard{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow)}
+:root:not([data-theme="light"]) .gymcard{border-top:3px solid color-mix(in srgb,var(--c3) 70%,transparent)}
+.gy-top{display:flex;align-items:center;gap:12px}
+.gy-top b{display:block;font:700 19px/1.15 var(--display)}
+.gy-top small{font-size:14.5px;color:var(--ink-2);font-weight:600}
+.gy-ic{flex:0 0 44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c3) 22%,transparent);color:var(--c3)}
+.gy-ic svg{width:24px;height:24px;fill:currentColor}
+.gy-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border-radius:var(--r-sm);background:var(--surface-2);text-align:left;color:var(--ink)}
+.gy-row b{flex:0 0 58px;font:700 20px/1 var(--display);color:var(--gold)}
+.gy-row span{display:flex;flex-direction:column;font-weight:700;font-size:15px;line-height:1.25;min-width:0}
+.gy-row em{font-style:normal;font-size:12.5px;font-weight:700}
+.gy-ready{color:var(--accent)}.gy-near{color:var(--near)}
+.gy-none{margin:0;font-size:14.5px;color:var(--ink-2)}
+.gymrow{flex-wrap:wrap}
+.gymdays{display:flex;gap:6px;flex-wrap:wrap}
+.gymdays .opt{min-width:44px;min-height:44px;padding:0}
