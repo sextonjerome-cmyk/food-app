@@ -122,7 +122,7 @@ const FRESH = () => ({
     { id:'airfryer',   name:'Air Fryer',    qt:2 },
     { id:'ricecooker', name:'Rice Cooker',  qt:1.5 }
   ],
-  ratings:{}, cooked:{}, cookDays:{}, favorites:[], notes:{}, foodLog:{},
+  ratings:{}, cooked:{}, cookDays:{}, badges:{}, favorites:[], notes:{}, foodLog:{},
   shopping:[], planned:[], aiRecipes:[], myRecipes:[],
   prefs:{ servings:2, spice:3, theme:'auto', apiKey:'', staplesOn:true,
           syncUrl:'', syncedAt:0, proteinGoal:150, gymDays:[0,2,4], showRuleBreakers:false }
@@ -236,6 +236,7 @@ function mergeStates(mine, theirs){
   out.ratings   = fillGaps(out.ratings,   theirs.ratings);
   out.cooked    = fillGaps(out.cooked,    theirs.cooked);
   out.cookDays  = fillGaps(out.cookDays,  theirs.cookDays);
+  out.badges    = fillGaps(out.badges,    theirs.badges);
   out.notes     = fillGaps(out.notes,     theirs.notes);
   out.favorites = unionBy(out.favorites, theirs.favorites, x => norm(String(x)));
 
@@ -1568,7 +1569,7 @@ function screenCook(){
       `<button class="qchip" data-act="quick" data-v="${v}"
                aria-pressed="${view.quick === v}">${esc(l)}</button>`).join('')}</div>`;
 
-  const bar = todayCard() + streakCard() + gymCard() + score + chips + `<div class="filterbar">
+  const bar = todayCard() + streakCard() + badgeRow() + gymCard() + score + chips + `<div class="filterbar">
       <div class="searchbox">${svg('i-search')}
         <input type="text" placeholder="Search recipes" value="${esc(view.recipeSearch)}"
                data-role="rsearch" enterkeyhint="search" autocomplete="off">
@@ -2063,6 +2064,7 @@ function logFood(e){
   e.t = Date.now();
   const before = proteinHit(today());
   dayLog().push(e); save();
+  setTimeout(checkBadges, 0);
   if (!before && proteinHit(today())){
     const n = runOfDays(proteinHit);
     setTimeout(() => celebrate('Protein goal hit',
@@ -2112,6 +2114,69 @@ function gymCard(){
     ${liftLogLink('Log today\'s workout in Lift Log')}
   </div>`;
 }
+/* ------------------------------------------------------------- badges
+   Lift Log has badges; now Frigo does too. Each test reads only saved state, so
+   a badge can never be earned twice, and one unlocked on another phone syncs. */
+function loggedDays(){ return Object.keys(state.foodLog || {}).filter(d => (state.foodLog[d] || []).length); }
+function shakesLogged(){ let n = 0; Object.values(state.foodLog || {}).forEach(l => (l || []).forEach(e => { if (e.src === 'shake') n++; })); return n; }
+function bestRun(hit){
+  const days = Object.keys(hit).filter(d => hit[d]).sort(); let best = 0, run = 0, prev = null;
+  days.forEach(d => { const p = prev && new Date(new Date(d + 'T12:00') - 864e5).toISOString().slice(0, 10);
+    run = (prev && p === prev) ? run + 1 : 1; best = Math.max(best, run); prev = d; });
+  return best;
+}
+function proteinDays(){ const h = {}; loggedDays().forEach(d => { h[d] = proteinHit(d); }); return h; }
+const BADGES = [
+  { id:'first-log',  name:'First bite',      how:'Log your first food',               ic:'fork',  test:() => loggedDays().length >= 1 },
+  { id:'first-shake',name:'Shaker',          how:'Log a protein shake',               ic:'cup',   test:() => shakesLogged() >= 1 },
+  { id:'shakes-10',  name:'Shake machine',   how:'Log 10 protein shakes',             ic:'cup',   test:() => shakesLogged() >= 10 },
+  { id:'goal-1',     name:'Goal crusher',    how:'Hit your protein goal once',        ic:'bolt',  test:() => Object.values(proteinDays()).some(Boolean) },
+  { id:'goal-3',     name:'On fire',         how:'Hit protein 3 days in a row',       ic:'flame', test:() => bestRun(proteinDays()) >= 3 },
+  { id:'goal-7',     name:'Week of iron',    how:'Hit protein 7 days in a row',       ic:'flame', test:() => bestRun(proteinDays()) >= 7 },
+  { id:'cook-1',     name:'Home chef',       how:'Cook your first dish',              ic:'pan',   test:() => Object.keys(state.cookDays || {}).length >= 1 },
+  { id:'cook-3',     name:'Kitchen habit',   how:'Cook 3 days in a row',              ic:'flame', test:() => bestRun(state.cookDays || {}) >= 3 },
+  { id:'dishes-5',   name:'Five dishes',     how:'Cook 5 different recipes',          ic:'pan',   test:() => Object.keys(state.cooked || {}).length >= 5 },
+  { id:'dishes-15',  name:'Repertoire',      how:'Cook 15 different recipes',         ic:'star',  test:() => Object.keys(state.cooked || {}).length >= 15 },
+  { id:'world-4',    name:'World tour',      how:'Cook dishes from 4 cuisines',       ic:'globe', test:() => new Set(Object.keys(state.cooked || {}).map(id => (recipePool().find(r => r.id === id) || {}).cuisine).filter(Boolean)).size >= 4 },
+  { id:'critic',     name:'Critic',          how:'Rate 5 recipes',                    ic:'star',  test:() => Object.keys(state.ratings || {}).length >= 5 },
+  { id:'gym-refuel', name:'Refuelled',       how:'Hit your protein goal on a gym day',ic:'dumb',  test:() => loggedDays().some(d => proteinHit(d) && (state.prefs.gymDays || [0,2,4]).includes(new Date(d + 'T12:00').getDay())) },
+  { id:'logger-14',  name:'Two-week logger', how:'Log food on 14 different days',     ic:'cal',   test:() => loggedDays().length >= 14 }
+];
+const BADGE_ICONS = {
+  fork:'M7 2v8a3 3 0 0 0 2 2.8V22h2v-9.2A3 3 0 0 0 13 10V2h-1.5v7h-1V2h-1v7h-1V2H7zm10 0c-1.7 0-3 2.2-3 5v6h2v9h2V2h-1z',
+  cup:'M6 2h12l-1.5 18a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2L6 2zm2.2 4 .3 4h7l.3-4H8.2z',
+  bolt:'M13 2 4 14h7l-1 8 9-12h-7l1-8z',
+  flame:'M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.6 0 2.4-1.3 2.2-3.2C17.6 10.6 19 13 19 15.5 19 19.6 15.9 22 12 22s-7-2.4-7-6.3C5 10.8 9.6 8.6 12 2z',
+  pan:'M3 10h13a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zm14 0h4v2h-4v-2zM6 4h2v4H6zm4-1h2v5h-2z',
+  star:'M12 2l3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z',
+  globe:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 9h-3a15 15 0 0 0-1.3-5.6A8 8 0 0 1 18.9 11zM12 4c.9 1.2 1.8 3.6 1.9 7h-3.8C10.2 7.6 11.1 5.2 12 4zM9.4 5.4A15 15 0 0 0 8.1 11h-3a8 8 0 0 1 4.3-5.6zM5.1 13h3a15 15 0 0 0 1.3 5.6A8 8 0 0 1 5.1 13zm5 0h3.8c-.1 3.4-1 5.8-1.9 7-.9-1.2-1.8-3.6-1.9-7zm4.5 5.6a15 15 0 0 0 1.3-5.6h3a8 8 0 0 1-4.3 5.6z',
+  dumb:'M3 10h2V7h3v10H5v-3H3v-4zm18 0h-2V7h-3v10h3v-3h2v-4zM8 11h8v2H8z',
+  cal:'M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zM5 9h14v11H5V9zm2 2v2h2v-2H7zm4 0v2h2v-2h-2z'
+};
+function badgeSvg(ic){ return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${BADGE_ICONS[ic] || BADGE_ICONS.star}"/></svg>`; }
+/* Called after anything that could earn one. New ones celebrate, one at a time. */
+function checkBadges(){
+  state.badges = state.badges || {};
+  const fresh = BADGES.filter(b => !state.badges[b.id] && (() => { try { return b.test(); } catch(e){ return false; } })());
+  if (!fresh.length) return;
+  fresh.forEach(b => { state.badges[b.id] = today(); });
+  save();
+  fresh.forEach((b, i) => setTimeout(() => celebrate('Badge unlocked: ' + b.name, b.how + '.'), 1600 + i * 3200));
+}
+function badgeRow(){
+  const got = BADGES.filter(b => (state.badges || {})[b.id]);
+  const next = BADGES.find(b => !(state.badges || {})[b.id]);
+  const chips = got.slice(-5).reverse().map(b => `<span class="bdg on" title="${esc(b.name)}">${badgeSvg(b.ic)}</span>`).join('');
+  return `<button class="badgerow" data-act="badges">
+    <span class="br-ic">${chips || `<span class="bdg">${badgeSvg('star')}</span>`}</span>
+    <span class="br-tx"><b><span class="num">${got.length}</span> of ${BADGES.length} badges</b><small>${next ? 'Next: ' + esc(next.how) : 'Every badge earned.'}</small></span>
+    <span class="ll-go" aria-hidden="true"></span></button>`;
+}
+function openBadges(){
+  const cells = BADGES.map(b => { const d = (state.badges || {})[b.id];
+    return `<div class="bcell ${d ? 'on' : ''}"><span class="bdg big ${d ? 'on' : ''}">${badgeSvg(b.ic)}</span><b>${esc(b.name)}</b><small>${d ? 'Earned ' + new Date(d + 'T12:00').toLocaleDateString([], {month:'short', day:'numeric'}) : esc(b.how)}</small></div>`; }).join('');
+  openSheet(`<h2 class="sheet-h">Badges</h2><div class="bgrid">${cells}</div>`);
+}
 /* ------------------------------------------------------------- streaks
    Borrowed from Lift Log: a run of days in a row, and today never breaks it
    before it is over — the count starts from yesterday until today is hit.
@@ -2136,6 +2201,7 @@ function markCooked(){
   state.cookDays = state.cookDays || {};
   const first = !state.cookDays[today()];
   state.cookDays[today()] = 1;
+  setTimeout(checkBadges, 0);
   if (first){
     const n = runOfDays(cookHit);
     setTimeout(() => celebrate('Cooked at home',
@@ -4102,7 +4168,7 @@ document.addEventListener('click', e => {
   if (t.dataset.rate){
     const r = findRecipe(view.recipeId);
     if (r){
-      state.ratings[r.id] = Number(t.dataset.rate);
+      state.ratings[r.id] = Number(t.dataset.rate); setTimeout(checkBadges, 0);
       state.cooked[r.id] = isoPlus(0);
       markCooked();
       save(); render();
@@ -4139,6 +4205,7 @@ document.addEventListener('click', e => {
     case 'settings': view.screen = 'settings'; render(); break;
     case 'close-sheet': closeSheet(); view.portion = null; view.logScan = false; break;
     case 'food-log': openFoodLog(today()); break;
+    case 'badges': openBadges(); break;
     case 'log-day': {
       const dt = new Date((view.logDay || today()) + 'T12:00'); dt.setDate(dt.getDate() + Number(t.dataset.v));
       const k = dt.toISOString().slice(0, 10); if (k > today()) break; openFoodLog(k); break;
