@@ -2061,7 +2061,13 @@ function dayTotals(d){
 function logFood(e){
   ['kcal','p','c','f'].forEach(k => e[k] = Math.round((Number(e[k]) || 0) * 10) / 10);
   e.t = Date.now();
+  const before = proteinHit(today());
   dayLog().push(e); save();
+  if (!before && proteinHit(today())){
+    const n = runOfDays(proteinHit);
+    setTimeout(() => celebrate('Protein goal hit',
+      n > 1 ? `${n} days in a row. Keep the fire going.` : 'Day one of a new streak.'), 450);
+  }
 }
 function todayCard(){
   const t = dayTotals(), goal = state.prefs.proteinGoal || 150;
@@ -2096,7 +2102,34 @@ function proteinHit(d){
 function cookHit(d){ return !!(state.cookDays || {})[d]; }
 function markCooked(){
   state.cookDays = state.cookDays || {};
+  const first = !state.cookDays[today()];
   state.cookDays[today()] = 1;
+  if (first){
+    const n = runOfDays(cookHit);
+    setTimeout(() => celebrate('Cooked at home',
+      n > 1 ? `${n} days in a row in your own kitchen.` : 'Day one of a cooking streak.'), 450);
+  }
+}
+/* Lift Log's celebration card: slides up, throws confetti, goes away by itself.
+   Built with textContent — nothing he typed ever goes through innerHTML here. */
+function celebrate(title, sub){
+  document.querySelectorAll('.celebrate').forEach(x => x.remove());
+  const c = document.createElement('div');
+  c.className = 'celebrate go'; c.setAttribute('role', 'status');
+  const burst = document.createElement('div'); burst.className = 'burst';
+  for (let i = 0; i < 12; i++) burst.appendChild(document.createElement('i'));
+  const badge = document.createElement('div'); badge.className = 'cel-flame';
+  badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.6 0 2.4-1.3 2.2-3.2C17.6 10.6 19 13 19 15.5 19 19.6 15.9 22 12 22s-7-2.4-7-6.3C5 10.8 9.6 8.6 12 2z"/></svg>';
+  const txt = document.createElement('div');
+  const b = document.createElement('b'); b.textContent = title;
+  const sp = document.createElement('span'); sp.textContent = sub;
+  txt.append(b, sp);
+  const ok = document.createElement('button'); ok.className = 'cel-ok'; ok.textContent = 'Nice';
+  ok.addEventListener('click', () => c.remove());
+  c.append(burst, badge, txt, ok);
+  document.body.appendChild(c);
+  try { navigator.vibrate && navigator.vibrate([30, 40, 60]); } catch(e){}
+  setTimeout(() => c.remove(), 6000);
 }
 function streakCard(){
   const goal = state.prefs.proteinGoal || 150, line = Math.round(goal * 0.9);
@@ -2178,7 +2211,7 @@ function weekBars(end){
     const k = dt.toISOString().slice(0, 10), p = Math.round(dayTotals(k).p);
     const h = Math.min(100, Math.round(p / goal * 100));
     cols.push(`<div class="wb ${p >= goal ? 'hit' : ''} ${k === end ? 'cur' : ''}"><span class="num">${p || ''}</span>
-      <i style="height:${Math.max(h, 3)}%"></i><small>${dt.toLocaleDateString([], {weekday:'narrow'})}</small></div>`);
+      <span class="col"><i style="height:${Math.max(h, 3)}%"></i></span><small>${dt.toLocaleDateString([], {weekday:'narrow'})}</small></div>`);
   }
   return `<div class="weekbars" role="img" aria-label="Protein each day this week">${cols.join('')}</div>`;
 }
