@@ -2173,9 +2173,11 @@ function badgeRow(){
     <span class="ll-go" aria-hidden="true"></span></button>`;
 }
 function openBadges(){
-  const cells = BADGES.map(b => { const d = (state.badges || {})[b.id];
-    return `<div class="bcell ${d ? 'on' : ''}"><span class="bdg big ${d ? 'on' : ''}">${badgeSvg(b.ic)}</span><b>${esc(b.name)}</b><small>${d ? 'Earned ' + new Date(d + 'T12:00').toLocaleDateString([], {month:'short', day:'numeric'}) : esc(b.how)}</small></div>`; }).join('');
-  openSheet(`<h2 class="sheet-h">Badges</h2><div class="bgrid">${cells}</div>`);
+  const got = BADGES.filter(b => (state.badges || {})[b.id]), next = BADGES.filter(b => !(state.badges || {})[b.id]).slice(0, 3);
+  const cell = (b, on) => `<div class="bcell ${on ? 'on' : ''}"><span class="bdg big ${on ? 'on' : ''}">${badgeSvg(b.ic)}</span><b>${esc(b.name)}</b><small>${on ? 'Earned ' + new Date(state.badges[b.id] + 'T12:00').toLocaleDateString([], {month:'short', day:'numeric'}) : esc(b.how)}</small></div>`;
+  openSheet(`<h2 class="sheet-h">Badges</h2>
+    ${got.length ? `<p class="eyebrow">Earned · ${got.length}</p><div class="bgrid">${got.map(b => cell(b, true)).join('')}</div>` : '<p class="gy-none">No badges yet. Log a meal to earn your first.</p>'}
+    ${next.length ? `<p class="eyebrow">Up next</p><div class="bgrid">${next.map(b => cell(b, false)).join('')}</div>` : ''}`);
 }
 /* ------------------------------------------------------------- streaks
    Borrowed from Lift Log: a run of days in a row, and today never breaks it
